@@ -62,34 +62,39 @@ def cell_html(n: int, state: SieveState, highlight_primes: bool, color_map: dict
     elif factors:
         stops = []
         width = 100 / len(factors)
-        for i, p in enumerate(factors):
+        for i, prime in enumerate(factors):
             start = i * width
             end = (i + 1) * width
-            color = color_map[p]
-            stops.append(f"{color} {start:.4f}%")
-            stops.append(f"{color} {end:.4f}%")
+            color = color_map[prime]
+            stops.extend([f"{color} {start:.4f}%", f"{color} {end:.4f}%"])
         background = f"linear-gradient(90deg, {', '.join(stops)})"
         text_color = "#111111"
-        font_weight = 700 if is_prime else 600
+        font_weight = 600
     else:
         background = "#FFFFFF"
         text_color = "#111111"
-        font_weight = 700 if is_prime and n in state.processed_primes else 500
+        font_weight = 500
 
-    border = "3px solid #111" if (not state.finished and n == state.current_prime) else "1px solid #B8B8B8"
+    border = (
+        "3px solid #111"
+        if (not state.finished and n == state.current_prime)
+        else "1px solid #B8B8B8"
+    )
 
-    title = ""
     if factors:
         title = f"Prime divisors shown: {', '.join(map(str, factors))}"
     elif is_prime:
         title = "Prime"
+    else:
+        title = ""
 
-    return f"""
-    <div class="sieve-cell" title="{html.escape(title)}"
-         style="background:{background}; color:{text_color}; border:{border}; font-weight:{font_weight};">
-        {n}
-    </div>
-    """
+    # IMPORTANT: keep this HTML on one line. Leading four-space indentation in
+    # Markdown is interpreted as a code block by Streamlit.
+    return (
+        f'<div class="sieve-cell" title="{html.escape(title)}" '
+        f'style="background:{background};color:{text_color};border:{border};'
+        f'font-weight:{font_weight};">{n}</div>'
+    )
 
 
 def render_grid(state: SieveState, highlight_primes: bool, columns: int):
@@ -99,51 +104,51 @@ def render_grid(state: SieveState, highlight_primes: bool, columns: int):
         for n in range(1, state.max_n + 1)
     )
 
-    st.markdown(
-        f"""
-        <style>
-            .sieve-grid {{
-                display: grid;
-                grid-template-columns: repeat({columns}, minmax(46px, 1fr));
-                gap: 6px;
-                max-width: 980px;
-                margin-top: 0.5rem;
-            }}
-            .sieve-cell {{
-                min-height: 52px;
-                border-radius: 8px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-                font-size: 1.05rem;
-                box-sizing: border-box;
-                user-select: none;
-            }}
-            .legend-row {{
-                display:flex;
-                flex-wrap:wrap;
-                gap:8px 14px;
-                margin: 0.25rem 0 0.8rem 0;
-                align-items:center;
-            }}
-            .legend-item {{
-                display:flex;
-                align-items:center;
-                gap:6px;
-                font-size:0.92rem;
-            }}
-            .swatch {{
-                width:18px;
-                height:18px;
-                border:1px solid #999;
-                border-radius:4px;
-            }}
-        </style>
-        <div class="sieve-grid">{cells}</div>
-        """,
-        unsafe_allow_html=True,
-    )
+    # Compact, non-indented HTML avoids Streamlit Markdown treating <div>s as
+    # literal code and ensures all cells remain children of the CSS grid.
+    css = f"""
+<style>
+.sieve-grid {{
+  display:grid;
+  grid-template-columns:repeat({columns}, minmax(46px, 1fr));
+  gap:6px;
+  max-width:980px;
+  margin-top:0.5rem;
+}}
+.sieve-cell {{
+  min-height:52px;
+  border-radius:8px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:1.05rem;
+  box-sizing:border-box;
+  user-select:none;
+}}
+.legend-row {{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 14px;
+  margin:0.25rem 0 0.8rem 0;
+  align-items:center;
+}}
+.legend-item {{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:0.92rem;
+}}
+.swatch {{
+  width:18px;
+  height:18px;
+  border:1px solid #999;
+  border-radius:4px;
+}}
+</style>
+"""
+    grid_html = f'<div class="sieve-grid">{cells}</div>'
+    st.markdown(css + grid_html, unsafe_allow_html=True)
 
 
 def render_legend(state: SieveState):
